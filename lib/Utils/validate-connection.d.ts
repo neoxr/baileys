@@ -1,4 +1,4 @@
-import { proto } from '../../WAProto/index.js';
+import { proto } from 'protococktail';
 import type { AuthenticationCreds, SignalCreds, SocketConfig } from '../Types/index.js';
 import { type BinaryNode } from '../WABinary/index.js';
 export declare const generateLoginNode: (userJid: string, config: SocketConfig) => proto.IClientPayload;
@@ -8,4 +8,3 @@ export declare const configureSuccessfulPairing: (stanza: BinaryNode, { advSecre
     reply: BinaryNode;
 };
 export declare const encodeSignedDeviceIdentity: (account: proto.IADVSignedDeviceIdentity, includeSignatureKey: boolean) => Uint8Array<ArrayBufferLike>;
-//# sourceMappingURL=validate-connection.d.ts.map

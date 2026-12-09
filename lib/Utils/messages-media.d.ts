@@ -1,19 +1,12 @@
 import { Boom } from '@hapi/boom';
 import type { Agent } from 'https';
+import { proto } from 'protococktail';
 import { Readable, Transform } from 'stream';
 import { URL } from 'url';
-import { proto } from '../../WAProto/index.js';
 import { type MediaType } from '../Defaults/index.js';
 import type { DownloadableMessage, MediaConnInfo, MediaDecryptionKeyInfo, SocketConfig, WAMediaUpload, WAMediaUploadFunction, WAMessageContent, WAMessageKey } from '../Types/index.js';
 import { type BinaryNode } from '../WABinary/index.js';
 import type { ILogger } from './logger.js';
-export declare const getImageProcessingLibrary: () => Promise<{
-    sharp: any;
-    jimp?: undefined;
-} | {
-    jimp: typeof import("jimp");
-    sharp?: undefined;
-}>;
 export declare const hkdfInfoKey: (type: MediaType) => string;
 export declare const getRawMediaUploadData: (media: WAMediaUpload, mediaType: MediaType, logger?: ILogger) => Promise<{
     filePath: string;
@@ -72,12 +65,13 @@ export declare function generateThumbnail(file: string, mediaType: 'video' | 'im
 }>;
 export declare const getHttpStream: (url: string | URL, options?: RequestInit & {
     isStream?: true;
+    /** when set, redirects are followed only to URLs this accepts; others throw */
+    isAllowedRedirect?: (url: URL) => boolean;
 }) => Promise<Readable>;
 type EncryptedStreamOptions = {
     saveOriginalFileIfRequired?: boolean;
     logger?: ILogger;
     opts?: RequestInit;
-    mediaKey?: Buffer;
 };
 export declare const encryptedStream: (media: WAMediaUpload, mediaType: MediaType, { logger, saveOriginalFileIfRequired, opts }?: EncryptedStreamOptions) => Promise<{
     mediaKey: NonSharedBuffer;
@@ -97,16 +91,24 @@ export type MediaDownloadOptions = {
     host?: string;
 };
 export declare const getUrlFromDirectPath: (directPath: string, host?: string) => string;
+/** Whether a host may serve WhatsApp media. Only WhatsApp's own domain is accepted. */
+export declare const isWhatsAppMediaHost: (host: string) => boolean;
 export declare const downloadContentFromMessage: ({ mediaKey, directPath, url }: DownloadableMessage, type: MediaType, opts?: MediaDownloadOptions) => Promise<Transform>;
 /**
  * Decrypts and downloads an AES256-CBC encrypted file given the keys.
- * Assumes the SHA256 of the plaintext is appended to the end of the ciphertext
+ * The file is the ciphertext followed by a 10 byte MAC.
+ *
+ * When the whole file is downloaded and `macKey` is given, the MAC is checked and the
+ * stream errors if it does not match. Decrypted bytes are streamed as they arrive, so
+ * a consumer reading the stream must treat its data as untrusted until the stream ends
+ * without an error. Range downloads (`startByte`/`endByte`) cannot check the MAC.
  * */
-export declare const downloadEncryptedContent: (downloadUrl: string, { cipherKey, iv }: MediaDecryptionKeyInfo, { startByte, endByte, options }?: MediaDownloadOptions) => Promise<Transform>;
+export declare const downloadEncryptedContent: (downloadUrl: string, { cipherKey, iv, macKey }: MediaDecryptionKeyInfo, { startByte, endByte, options }?: MediaDownloadOptions) => Promise<Transform>;
 export declare function extensionForMediaMessage(message: WAMessageContent): string;
 type MediaUploadResult = {
     url?: string;
     direct_path?: string;
+    handle?: string;
     meta_hmac?: string;
     ts?: number;
     fbid?: number;
@@ -123,7 +125,7 @@ export declare const getWAUploadToServer: ({ customUploadHosts, fetchAgent, logg
 /**
  * Generate a binary node that will request the phone to re-upload the media & return the newly uploaded URL
  */
-export declare const encryptMediaRetryRequest: (key: WAMessageKey, mediaKey: Buffer | Uint8Array, meId: string) => BinaryNode;
+export declare const encryptMediaRetryRequest: (key: WAMessageKey, mediaKey: Uint8Array | string, meId: string) => BinaryNode;
 export declare const decodeMediaRetryNode: (node: BinaryNode) => {
     key: WAMessageKey;
     media?: {
@@ -135,7 +137,6 @@ export declare const decodeMediaRetryNode: (node: BinaryNode) => {
 export declare const decryptMediaRetryData: ({ ciphertext, iv }: {
     ciphertext: Uint8Array;
     iv: Uint8Array;
-}, mediaKey: Uint8Array, msgId: string) => proto.MediaRetryNotification;
+}, mediaKey: Uint8Array | string, msgId: string) => proto.MediaRetryNotification;
 export declare const getStatusCodeForMediaRetry: (code: number) => 200 | 412 | 404 | 418;
 export {};
-//# sourceMappingURL=messages-media.d.ts.map

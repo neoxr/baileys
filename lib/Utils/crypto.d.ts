@@ -1,16 +1,16 @@
 import type { KeyPair } from '../Types/index.js';
-export { md5, hkdf } from 'whatsapp-rust-bridge';
+export { md5, hkdf } from 'baileys-core';
 /** prefix version byte to the pub keys, required for some curve crypto functions */
 export declare const generateSignalPubKey: (pubKey: Uint8Array | Buffer) => Uint8Array<ArrayBufferLike> | Buffer<ArrayBufferLike>;
 export declare const Curve: {
     generateKeyPair: () => KeyPair;
     sharedKey: (privateKey: Uint8Array, publicKey: Uint8Array) => Buffer<ArrayBuffer>;
-    sign: (privateKey: Uint8Array, buf: Uint8Array) => Uint8Array<ArrayBufferLike>;
+    sign: (privateKey: Uint8Array, buf: Uint8Array) => Buffer<ArrayBuffer>;
     verify: (pubKey: Uint8Array, message: Uint8Array, signature: Uint8Array) => boolean;
 };
 export declare const signedKeyPair: (identityKeyPair: KeyPair, keyId: number) => {
     keyPair: KeyPair;
-    signature: Uint8Array<ArrayBufferLike>;
+    signature: Buffer<ArrayBuffer>;
     keyId: number;
 };
 /**
@@ -34,4 +34,3 @@ export declare function aesEncrypWithIV(buffer: Buffer, key: Buffer, IV: Buffer)
 export declare function hmacSign(buffer: Buffer | Uint8Array, key: Buffer | Uint8Array, variant?: 'sha256' | 'sha512'): NonSharedBuffer;
 export declare function sha256(buffer: Buffer): NonSharedBuffer;
 export declare function derivePairingCodeKey(pairingCode: string, salt: Buffer): Promise<Buffer>;
-//# sourceMappingURL=crypto.d.ts.map

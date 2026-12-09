@@ -1,28 +1,33 @@
 import type { SignalDataSet, SignalDataTypeMap, SignalKeyStore } from '../Types/index.js';
 import type { ILogger } from './logger.js';
 /**
- * Manages pre-key operations with proper concurrency control
+ * Pre-key validation + transactional-cache projection.
+ *
+ * Stage 1 dropped the per-instance `PQueue` map that used to live here. All
+ * serialization now happens through the {@link LockManager} held by the
+ * caller (`auth-utils.addTransactionCapability`), so the validation read and
+ * the durable write share one critical section (closes the H2 race).
+ *
+ * Methods here are pure data-mutation helpers — they assume the caller is
+ * already holding any locks required by the store contract.
  */
 export declare class PreKeyManager {
     private readonly store;
     private readonly logger;
-    private readonly queues;
     constructor(store: SignalKeyStore, logger: ILogger);
     /**
-     * Get or create a queue for a specific key type
+     * In-transaction processing: apply updates to the in-memory cache &
+     * mutation set, and route deletions through {@link processDeletions}.
+     * Caller holds the outer transaction lock.
      */
-    private getQueue;
+    processOperations<T extends keyof SignalDataTypeMap>(data: SignalDataSet, keyType: T, transactionCache: SignalDataSet, mutations: SignalDataSet, isInTransaction: boolean): Promise<void>;
     /**
-     * Process pre-key operations (updates and deletions)
+     * Non-transactional pre-deletion validation: drop deletions from `data`
+     * whose targets don't exist in the store. Mutates `data` in place. The
+     * caller is expected to hold a lock that spans this validation read *and*
+     * the subsequent durable write — otherwise a concurrent writer can flip
+     * the existence state between our read and the caller's write (H2).
      */
-    processOperations(data: SignalDataSet, keyType: keyof SignalDataTypeMap, transactionCache: SignalDataSet, mutations: SignalDataSet, isInTransaction: boolean): Promise<void>;
-    /**
-     * Process deletions with validation
-     */
+    validateDeletions<T extends keyof SignalDataTypeMap>(data: SignalDataSet, keyType: T): Promise<void>;
     private processDeletions;
-    /**
-     * Validate and process pre-key deletions outside transactions
-     */
-    validateDeletions(data: SignalDataSet, keyType: keyof SignalDataTypeMap): Promise<void>;
 }
-//# sourceMappingURL=pre-key-manager.d.ts.map

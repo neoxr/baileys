@@ -33,6 +33,16 @@ export type IdentityChangeContext = {
     debounceCache: NodeCache<boolean>;
     logger: ILogger;
     /**
+     * Tracks identity-change refreshes currently in flight, keyed by jid (M11
+     * fix). A long-running `assertSessions` previously outlived the debounce
+     * TTL, letting a second identity change for the same jid race a parallel
+     * refresh and overwrite each other. The set MUST be the same instance for
+     * every invocation in a socket lifetime — otherwise the guard is moot.
+     * Optional for callers written against 7.0.x: when omitted, one set is kept
+     * per `debounceCache` instance, which is already per socket.
+     */
+    inFlightRefreshes?: Set<string>;
+    /**
      * Invoked right before `assertSessions` is called for an existing-session identity change.
      * Used to kick off fire-and-forget side effects (e.g. tctoken re-issuance) in the same
      * order WA Web does — i.e. before the E2E session is re-established.
@@ -41,4 +51,3 @@ export type IdentityChangeContext = {
     onBeforeSessionRefresh?: (jid: string) => void;
 };
 export declare function handleIdentityChange(node: BinaryNode, ctx: IdentityChangeContext): Promise<IdentityChangeResult>;
-//# sourceMappingURL=identity-change-handler.d.ts.map

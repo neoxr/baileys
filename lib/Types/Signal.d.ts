@@ -1,4 +1,4 @@
-import { proto } from '../../WAProto/index.js';
+import { proto } from 'protococktail';
 import type { LIDMappingStore } from '../Signal/lid-mapping.js';
 type DecryptGroupSignalOpts = {
     group: string;
@@ -10,6 +10,8 @@ type ProcessSenderKeyDistributionMessageOpts = {
     authorJid: string;
 };
 type DecryptSignalProtoOpts = {
+    /** Isolate pairwise status sessions; deletion, migration and identity changes must cover both stores. */
+    sessionScope?: 'status';
     jid: string;
     type: 'pkmsg' | 'msg';
     ciphertext: Uint8Array;
@@ -45,6 +47,8 @@ type E2ESessionOpts = {
     session: E2ESession;
 };
 export type SignalRepository = {
+    /** Declare only when scoped decrypt and the full status-session lifecycle are supported. */
+    supportsStatusSessions?: boolean;
     decryptGroupMessage(opts: DecryptGroupSignalOpts): Promise<Uint8Array>;
     processSenderKeyDistributionMessage(opts: ProcessSenderKeyDistributionMessageOpts): Promise<void>;
     decryptMessage(opts: DecryptSignalProtoOpts): Promise<Uint8Array>;
@@ -63,7 +67,7 @@ export type SignalRepository = {
         registrationId: number;
     } | null>;
     injectE2ESession(opts: E2ESessionOpts): Promise<void>;
-    validateSession(jid: string): Promise<{
+    validateSession(jid: string, sessionScope?: 'status'): Promise<{
         exists: boolean;
         reason?: string;
     }>;
@@ -73,15 +77,15 @@ export type SignalRepository = {
         skipped: number;
         total: number;
     }>;
-    validateSession(jid: string): Promise<{
+    validateSession(jid: string, sessionScope?: 'status'): Promise<{
         exists: boolean;
         reason?: string;
     }>;
-    deleteSession(jids: string[]): Promise<void>;
+    /** Omitted scope clears both stores; an explicit scope clears only that store. Implementations must honor it. */
+    deleteSession(jids: string[], sessionScope?: 'default' | 'status'): Promise<void>;
 };
 export interface SignalRepositoryWithLIDStore extends SignalRepository {
     lidMapping: LIDMappingStore;
     close?: () => void;
 }
 export {};
-//# sourceMappingURL=Signal.d.ts.map

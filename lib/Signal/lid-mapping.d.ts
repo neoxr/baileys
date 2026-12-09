@@ -9,8 +9,12 @@ export declare class LIDMappingStore {
     private readonly inflightPNLookups;
     constructor(keys: SignalKeyStoreWithTransaction, logger: ILogger, pnToLIDFunc?: (jids: string[]) => Promise<LIDMapping[] | undefined>);
     storeLIDPNMappings(pairs: LIDMapping[]): Promise<void>;
-    getLIDForPN(pn: string): Promise<string | null>;
-    getLIDsForPNs(pns: string[]): Promise<LIDMapping[] | null>;
+    getLIDForPN(pn: string, options?: {
+        useUSync?: boolean;
+    }): Promise<string | null>;
+    getLIDsForPNs(pns: string[], options?: {
+        useUSync?: boolean;
+    }): Promise<LIDMapping[] | null>;
     private _getLIDsForPNsImpl;
     getPNForLID(lid: string): Promise<string | null>;
     getPNsForLIDs(lids: string[]): Promise<LIDMapping[] | null>;
@@ -20,4 +24,3 @@ export declare class LIDMappingStore {
      */
     close(): void;
 }
-//# sourceMappingURL=lid-mapping.d.ts.map

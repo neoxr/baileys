@@ -1,5 +1,11 @@
-import type { proto } from '../../WAProto/index.js';
+import type { proto } from 'protococktail';
+import type { RecentMessageCacheOptions } from '../Types/Socket.js';
 import type { ILogger } from './logger.js';
+/**
+ * Default number of sent messages kept in memory for retry receipts. Matches
+ * whatsmeow's `recentMessagesSize` ring.
+ */
+export declare const DEFAULT_RECENT_MESSAGE_CACHE_SIZE = 256;
 export interface RecentMessageKey {
     to: string;
     id: string;
@@ -7,6 +13,8 @@ export interface RecentMessageKey {
 export interface RecentMessage {
     message: proto.IMessage;
     timestamp: number;
+    /** the original send was flagged as a group status; unwrapped addons need it to resend the flag */
+    groupStatus?: boolean;
 }
 export interface SessionRecreateHistory {
     [jid: string]: number;
@@ -48,18 +56,33 @@ export declare class MessageRetryManager {
     private sessionRecreateHistory;
     private retryCounters;
     private baseKeys;
+    /**
+     * Chat and message IDs of messages sent as group status addons. Kept apart from the recent message cache because
+     * that entry is dropped after the first successful retry, while other recipient devices may
+     * still ask for a resend that must carry `is_group_status` again.
+     */
+    private groupStatusIds;
     private pendingPhoneRequests;
     private readonly maxMsgRetryCount;
     private statistics;
-    constructor(logger: ILogger, maxMsgRetryCount: number);
+    constructor(logger: ILogger, maxMsgRetryCount: number, recentMessageCache?: RecentMessageCacheOptions);
     /**
      * Add a recent message to the cache for retry handling
      */
-    addRecentMessage(to: string, id: string, message: proto.IMessage): void;
+    addRecentMessage(to: string, id: string, message: proto.IMessage, options?: {
+        groupStatus?: boolean;
+    }): void;
+    /**
+     * Drop a message from the cache, e.g. once it is revoked, so a later retry
+     * receipt cannot resend its content
+     */
+    deleteRecentMessage(to: string, id: string): void;
     /**
      * Get a recent message from the cache
      */
     getRecentMessage(to: string, id: string): RecentMessage | undefined;
+    /** True when the message was sent as a group status, even after its cache entry was removed */
+    isGroupStatusMessage(to: string, id: string): boolean;
     /**
      * Check if a session should be recreated based on retry count, history, and error code.
      * MAC errors (codes 4 and 7) trigger immediate session recreation regardless of timeout.
@@ -90,6 +113,19 @@ export declare class MessageRetryManager {
      */
     hasExceededMaxRetries(messageId: string): boolean;
     /**
+     * Atomic check-and-increment: returns `{ proceed: true, count }` if the
+     * retry attempt is allowed (and the counter was incremented), or
+     * `{ proceed: false, count }` if the message is already at or past the
+     * retry limit. JavaScript's single-threaded execution model means the
+     * read+increment happens within one sync block — no external await can
+     * interleave. Prefer this over calling `hasExceededMaxRetries` followed
+     * by `incrementRetryCount` separately (M12 fold).
+     */
+    tryIncrement(messageId: string): {
+        proceed: boolean;
+        count: number;
+    };
+    /**
      * Mark retry as successful
      */
     markRetrySuccess(messageId: string): void;
@@ -112,4 +148,3 @@ export declare class MessageRetryManager {
     private keyToString;
     private removeRecentMessage;
 }
-//# sourceMappingURL=message-retry-manager.d.ts.map

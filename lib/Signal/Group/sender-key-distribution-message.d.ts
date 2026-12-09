@@ -1,3 +1,4 @@
+import './legacy-crypto.js';
 import { CiphertextMessage } from './ciphertext-message.js';
 export declare class SenderKeyDistributionMessage extends CiphertextMessage {
     private readonly id;
@@ -14,4 +15,3 @@ export declare class SenderKeyDistributionMessage extends CiphertextMessage {
     getSignatureKey(): Uint8Array;
     getId(): number;
 }
-//# sourceMappingURL=sender-key-distribution-message.d.ts.map

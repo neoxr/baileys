@@ -1,5 +1,5 @@
 import type { Boom } from '@hapi/boom';
-import { proto } from '../../WAProto/index.js';
+import { proto } from 'protococktail';
 import type { AuthenticationCreds, LIDMapping } from './Auth.js';
 import type { WACallEvent } from './Call.js';
 import type { Chat, ChatUpdate, PresenceData } from './Chat.js';
@@ -111,6 +111,7 @@ export type BaileysEventMap = {
         groupId: string;
         participant: string;
         participantAlt?: string;
+        /** the new tag; an empty string when the member removed their tag */
         label: string;
         messageTimestamp?: number;
     };
@@ -253,4 +254,3 @@ export interface BaileysEventEmitter {
     removeAllListeners<T extends keyof BaileysEventMap>(event: T): void;
     emit<T extends keyof BaileysEventMap>(event: T, arg: BaileysEventMap[T]): boolean;
 }
-//# sourceMappingURL=Events.d.ts.map

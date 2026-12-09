@@ -1,11 +1,22 @@
 import type { WAMediaUploadFunction, WAUrlInfo } from '../Types/index.js';
 import type { ILogger } from './logger.js';
+/**
+ * Throws unless `url` is http(s) and every address its host resolves to is public.
+ * Link previews fetch URLs taken from message text and from the fetched page,
+ * so without this a preview can reach services on the local network.
+ * @returns the first resolved address
+ */
+export declare const assertPublicHttpUrl: (url: string) => Promise<string>;
 export type URLGenerationOptions = {
     thumbnailWidth: number;
     fetchOpts: {
         /** Timeout in ms */
         timeout: number;
         proxyUrl?: string;
+        /** undici dispatcher (for example a ProxyAgent). The address is checked before each request, not when the dispatcher connects. */
+        dispatcher?: RequestInit['dispatcher'];
+        /** refuse thumbnail images larger than this many bytes */
+        maxContentLength?: number;
         headers?: HeadersInit;
     };
     uploadImage?: WAMediaUploadFunction;
@@ -18,4 +29,3 @@ export type URLGenerationOptions = {
  * @returns the URL info required to generate link preview
  */
 export declare const getUrlInfo: (text: string, opts?: URLGenerationOptions) => Promise<WAUrlInfo | undefined>;
-//# sourceMappingURL=link-preview.d.ts.map
